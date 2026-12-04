@@ -1,0 +1,6 @@
+.env
+sesion/
+reportes/
+clientes.xlsx
+__pycache__/
+.venv/

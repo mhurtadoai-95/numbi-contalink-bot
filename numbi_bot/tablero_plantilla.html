@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tablero de calidad contable · Numbi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --verde-numbi: #70D9A9; --azul: #003F59; --oscuro: #0F3D30; --alterno: #EAF8F1;
+    --surface-1: #ffffff; --plane: #f4f7f6;
+    --text-primary: #191919; --text-secondary: #5F6B68;
+    --grid: #e7e7e7; --axis: #c2c2c2; --border: rgba(11,11,11,0.10);
+    --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600; --s5: #ee7fac; --s6: #008a17;
+    --good: #0aac23; --warning: #fbb315; --serious: #f18a59; --critical: #dc3c3d;
+    --font: Poppins, system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--plane); color: var(--text-primary); font-family: var(--font); font-size: 14px; }
+  header { background: var(--oscuro); color: #fff; padding: 18px 28px; display: flex; align-items: center; gap: 24px; flex-wrap: wrap; }
+  .logo { font-size: 28px; font-weight: 700; color: var(--verde-numbi); letter-spacing: -0.5px; }
+  header h1 { font-size: 18px; font-weight: 600; margin: 0; }
+  header .sub { font-size: 12px; color: #b9d8cc; margin-top: 2px; }
+  .demo { background: var(--warning); color: #0b0b0b; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 4px; margin-left: auto; }
+  main { padding: 20px 28px 40px; max-width: 1400px; margin: 0 auto; }
+  .filtros { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin-bottom: 18px; }
+  .filtros label { font-size: 12px; color: var(--text-secondary); display: flex; flex-direction: column; gap: 4px; }
+  select, input[type=search] { font-family: var(--font); font-size: 13px; padding: 7px 10px; border: 1px solid var(--border); border-radius: 6px; background: #fff; min-width: 180px; }
+  .limpiar { font-family: var(--font); font-size: 12px; border: 0; background: none; color: var(--azul); cursor: pointer; text-decoration: underline; align-self: flex-end; padding: 8px 0; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 18px; }
+  .tile { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+  .tile .k { font-size: 12px; color: var(--text-secondary); }
+  .tile .v { font-size: 28px; font-weight: 700; margin-top: 4px; color: var(--azul); }
+  .tile .n { font-size: 11px; color: var(--text-secondary); margin-top: 2px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; align-items: start; }
+  @media (max-width: 900px) { .grid2 { grid-template-columns: 1fr; } }
+  .card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 16px 18px; }
+  .card h2 { font-size: 15px; margin: 0 0 2px; color: var(--azul); font-weight: 600; }
+  .card .desc { font-size: 12px; color: var(--text-secondary); margin-bottom: 10px; }
+  svg text { font-family: var(--font); }
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--text-secondary); margin-bottom: 6px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .key-rect { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+  .key-line { width: 14px; height: 2px; display: inline-block; border-radius: 1px; }
+  .chip { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+  .chip.Verde { background: #dcf5e1; color: #006c10; }
+  .chip.Amarillo { background: #fff1cf; color: #7a5200; }
+  .chip.Rojo { background: #fbe0e0; color: #a3241a; }
+  .sev { font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 4px; }
+  .sev.ALTO { background: #fbe0e0; color: #a3241a; } .sev.MEDIO { background: #fde7dc; color: #8a3b12; } .sev.BAJO { background: #fff1cf; color: #7a5200; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; font-weight: 600; color: #fff; background: var(--azul); padding: 9px 10px; font-size: 12px; position: sticky; top: 0; cursor: pointer; user-select: none; }
+  th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  td { padding: 8px 10px; border-bottom: 1px solid var(--grid); vertical-align: middle; }
+  tr.fila { cursor: pointer; }
+  tr.fila:hover td { background: var(--alterno); }
+  tr.fila.abierta td { background: var(--alterno); }
+  .barra { position: relative; height: 8px; background: #edf1f0; border-radius: 4px; width: 90px; display: inline-block; vertical-align: middle; margin-left: 8px; }
+  .barra i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; background: var(--azul); }
+  .detalle td { background: #fbfdfc; padding: 0; }
+  .detalle .wrap { padding: 10px 14px 14px 28px; }
+  .h { display: grid; grid-template-columns: 70px 1.1fr 1.6fr 1.6fr; gap: 10px; padding: 7px 0; border-bottom: 1px dashed var(--grid); font-size: 12.5px; }
+  .h:last-child { border-bottom: 0; }
+  .h .acc { color: var(--text-secondary); }
+  .h b { font-weight: 600; }
+  .tabla-wrap { max-height: 640px; overflow: auto; border-radius: 8px; border: 1px solid var(--border); }
+  .vacio { color: var(--text-secondary); font-size: 13px; padding: 14px 0; }
+  #tip { position: fixed; pointer-events: none; background: #fff; border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,.12); padding: 8px 10px; font-size: 12px; display: none; z-index: 10; min-width: 140px; }
+  #tip .t { color: var(--text-secondary); margin-bottom: 4px; }
+  #tip .r { display: flex; align-items: center; gap: 6px; }
+  #tip .r b { font-size: 13px; }
+  .bar:hover, .bar:focus { opacity: .8; outline: none; }
+  footer { text-align: center; font-size: 11px; color: var(--text-secondary); padding: 20px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">numbi</div>
+  <div>
+    <h1>Tablero de calidad contable</h1>
+    <div class="sub" id="sub"></div>
+  </div>
+  <span class="demo" id="demo" hidden>DATOS DE EJEMPLO</span>
+</header>
+<main>
+  <div class="filtros">
+    <label>Contador <select id="fContador"><option value="">Todos</option></select></label>
+    <label>Semáforo <select id="fSem"><option value="">Todos</option><option>Rojo</option><option>Amarillo</option><option>Verde</option></select></label>
+    <label>Buscar cliente <input type="search" id="fBuscar" placeholder="Nombre o RFC"></label>
+    <button class="limpiar" id="limpiar">Quitar filtros</button>
+  </div>
+
+  <div class="tiles" id="tiles"></div>
+
+  <div class="grid2">
+    <div class="card">
+      <h2>Calificación promedio por contador</h2>
+      <div class="desc">0 a 100. Verde ≥ 85 · Amarillo 70–84 · Rojo &lt; 70</div>
+      <div id="chartContador"></div>
+    </div>
+    <div class="card">
+      <h2>Tendencia mensual por contador</h2>
+      <div class="desc">Calificación promedio de cada corrida del bot</div>
+      <div id="chartTendencia"></div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:16px">
+    <h2>Errores más frecuentes</h2>
+    <div class="desc">Número de hallazgos por tipo de error y gravedad</div>
+    <div class="legend">
+      <span><i class="key-rect" style="background:var(--critical)"></i>Alto</span>
+      <span><i class="key-rect" style="background:var(--serious)"></i>Medio</span>
+      <span><i class="key-rect" style="background:var(--warning)"></i>Bajo</span>
+    </div>
+    <div id="chartReglas"></div>
+  </div>
+
+  <div class="card">
+    <h2>Clientes</h2>
+    <div class="desc">Da clic en un cliente para ver sus hallazgos y qué hacer. Da clic en un encabezado para ordenar.</div>
+    <div class="tabla-wrap"><table id="tabla"></table></div>
+  </div>
+
+  <div class="card" id="noRev" style="margin-top:16px" hidden>
+    <h2>No revisados</h2>
+    <div class="desc">Clientes que el bot no pudo revisar completos</div>
+    <table id="tablaNoRev"></table>
+  </div>
+</main>
+<footer>Numbi México, S.A.P.I. de C.V. · Numbi Contadores · Revisión automática de Contalink (solo lectura)</footer>
+<div id="tip"></div>
+
+<script id="datos" type="application/json">__DATOS__</script>
+<script>
+const D = JSON.parse(document.getElementById('datos').textContent);
+const $ = id => document.getElementById(id);
+const NS = 'http://www.w3.org/2000/svg';
+const SERIES = ['--s1','--s2','--s3','--s4','--s5','--s6'];
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const fmt = n => n.toLocaleString('es-MX', {maximumFractionDigits: 0});
+const money = n => '$' + n.toLocaleString('es-MX', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+const semaforo = p => p >= 85 ? 'Verde' : p >= 70 ? 'Amarillo' : 'Rojo';
+const ICON = {Verde: '●', Amarillo: '▲', Rojo: '■'};
+
+// Color fijo por contador (orden alfabético), no cambia con filtros
+const contadores = [...new Set(D.clientes.map(c => c.contador).concat(Object.keys(D.tendencia.series)))].sort();
+const colorDe = {}; contadores.forEach((c, i) => colorDe[c] = css(SERIES[i % SERIES.length]));
+
+$('sub').textContent = `Periodo revisado: ${D.periodo} · Generado ${D.generado} · Fuente: Contalink`;
+$('demo').hidden = !D.demo;
+contadores.forEach(c => { const o = document.createElement('option'); o.textContent = c; $('fContador').appendChild(o); });
+
+function el(tag, attrs = {}, parent) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function chip(sem) { const s = document.createElement('span'); s.className = 'chip ' + sem; s.textContent = ICON[sem] + ' ' + sem; return s; }
+
+// Tooltip
+const tip = $('tip');
+function showTip(ev, titulo, filas) {
+  tip.replaceChildren();
+  const t = document.createElement('div'); t.className = 't'; t.textContent = titulo; tip.appendChild(t);
+  filas.forEach(([color, nombre, valor]) => {
+    const r = document.createElement('div'); r.className = 'r';
+    const k = document.createElement('i'); k.className = 'key-line'; k.style.background = color;
+    const b = document.createElement('b'); b.textContent = valor;
+    const n = document.createElement('span'); n.textContent = nombre;
+    r.append(k, b, n); tip.appendChild(r);
+  });
+  tip.style.display = 'block';
+  const x = Math.min(ev.clientX + 14, innerWidth - tip.offsetWidth - 8);
+  tip.style.left = x + 'px'; tip.style.top = (ev.clientY + 14) + 'px';
+}
+const hideTip = () => tip.style.display = 'none';
+
+function filtrados() {
+  const fc = $('fContador').value, fs = $('fSem').value, q = $('fBuscar').value.trim().toLowerCase();
+  return D.clientes.filter(c => (!fc || c.contador === fc) && (!fs || c.semaforo === fs) &&
+    (!q || c.cliente.toLowerCase().includes(q) || c.rfc.toLowerCase().includes(q)));
+}
+
+function tiles(cs) {
+  const box = $('tiles'); box.replaceChildren();
+  const prom = cs.length ? cs.reduce((a, c) => a + c.calificacion, 0) / cs.length : 0;
+  const cuenta = s => cs.filter(c => c.semaforo === s).length;
+  const altos = cs.reduce((a, c) => a + c.altos, 0);
+  const fact = cs.reduce((a, c) => a + c.facturas_pend, 0), movs = cs.reduce((a, c) => a + c.movs_pend, 0);
+  const pol = cs.reduce((a, c) => a + c.polizas, 0);
+  const datos = [
+    ['Clientes revisados', fmt(cs.length), `${D.no_revisados.length} sin revisar`],
+    ['Calificación promedio', cs.length ? prom.toFixed(0) : '–', cs.length ? ICON[semaforo(prom)] + ' ' + semaforo(prom) : ''],
+    ['En rojo', fmt(cuenta('Rojo')), `${cuenta('Amarillo')} en amarillo · ${cuenta('Verde')} en verde`],
+    ['Hallazgos graves', fmt(altos), 'Gravedad alta'],
+    ['Pólizas revisadas', fmt(pol), 'Del libro diario del mes'],
+    ['Sin contabilizar', fmt(fact + movs), `${fmt(fact)} facturas · ${fmt(movs)} movs. banco`],
+  ];
+  datos.forEach(([k, v, n]) => {
+    const t = document.createElement('div'); t.className = 'tile';
+    const a = document.createElement('div'); a.className = 'k'; a.textContent = k;
+    const b = document.createElement('div'); b.className = 'v'; b.textContent = v;
+    const c = document.createElement('div'); c.className = 'n'; c.textContent = n;
+    t.append(a, b, c); box.appendChild(t);
+  });
+}
+
+function chartContador(cs) {
+  const box = $('chartContador'); box.replaceChildren();
+  const grupos = {};
+  cs.forEach(c => (grupos[c.contador] = grupos[c.contador] || []).push(c));
+  const filas = Object.entries(grupos).map(([k, g]) => ({k, n: g.length, v: g.reduce((a, c) => a + c.calificacion, 0) / g.length}))
+    .sort((a, b) => a.v - b.v);
+  if (!filas.length) { box.innerHTML = '<div class="vacio">Sin datos con estos filtros.</div>'; return; }
+  const W = 560, rowH = 34, L = 130, R = 120, H = filas.length * rowH + 26;
+  const svg = el('svg', {viewBox: `0 0 ${W} ${H}`, width: '100%', role: 'img', 'aria-label': 'Calificación promedio por contador'}, box);
+  const x = v => L + (W - L - R) * v / 100;
+  [0, 25, 50, 70, 85, 100].forEach(t => {
+    el('line', {x1: x(t), x2: x(t), y1: 0, y2: H - 22, stroke: t === 0 ? css('--axis') : css('--grid'), 'stroke-width': 1}, svg);
+    const tx = el('text', {x: x(t), y: H - 6, 'text-anchor': 'middle', 'font-size': 11, fill: css('--text-secondary')}, svg); tx.textContent = t;
+  });
+  filas.forEach((f, i) => {
+    const y = i * rowH + 7, h = 18;
+    const lab = el('text', {x: L - 10, y: y + 13, 'text-anchor': 'end', 'font-size': 12, fill: css('--text-primary')}, svg);
+    lab.textContent = f.k.length > 18 ? f.k.slice(0, 17) + '…' : f.k;
+    const w = Math.max(2, x(f.v) - L);
+    const r = el('rect', {x: L, y, width: w, height: h, rx: 4, fill: css('--azul'), class: 'bar', tabindex: 0}, svg);
+    const val = el('text', {x: L + w + 8, y: y + 13, 'font-size': 12, 'font-weight': 600, fill: css('--text-primary')}, svg);
+    const sem = semaforo(f.v); val.textContent = `${f.v.toFixed(1)}  ${ICON[sem]} ${sem}`;
+    const hit = el('rect', {x: L, y: y - 6, width: W - L, height: rowH, fill: 'transparent'}, svg);
+    const mostrar = ev => showTip(ev, f.k, [[css('--azul'), 'calificación promedio', f.v.toFixed(1)], ['transparent', 'clientes', String(f.n)]]);
+    [hit, r].forEach(m => { m.addEventListener('pointermove', mostrar); m.addEventListener('pointerleave', hideTip);
+      m.addEventListener('click', () => { $('fContador').value = f.k; render(); }); });
+  });
+}
+
+function chartTendencia() {
+  const box = $('chartTendencia'); box.replaceChildren();
+  const fc = $('fContador').value;
+  const P = D.tendencia.periodos;
+  const series = Object.entries(D.tendencia.series).filter(([k]) => !fc || k === fc);
+  if (P.length < 2 || !series.length) {
+    box.innerHTML = '<div class="vacio">La tendencia aparece desde la segunda corrida del bot (se guarda en historial.csv).</div>'; return;
+  }
+  const leg = document.createElement('div'); leg.className = 'legend';
+  series.forEach(([k]) => { const s = document.createElement('span'); const i = document.createElement('i'); i.className = 'key-line'; i.style.background = colorDe[k]; s.append(i, document.createTextNode(k)); leg.appendChild(s); });
+  box.appendChild(leg);
+  const W = 560, H = 230, L = 34, R = series.length <= 4 ? 96 : 16, T = 10, B = 26;
+  const svg = el('svg', {viewBox: `0 0 ${W} ${H}`, width: '100%', role: 'img', 'aria-label': 'Tendencia mensual por contador'}, box);
+  const x = i => L + (W - L - R) * (P.length === 1 ? 0.5 : i / (P.length - 1));
+  const y = v => T + (H - T - B) * (1 - v / 100);
+  [0, 50, 70, 85, 100].forEach(t => {
+    el('line', {x1: L, x2: W - R, y1: y(t), y2: y(t), stroke: t === 0 ? css('--axis') : css('--grid')}, svg);
+    const tx = el('text', {x: L - 6, y: y(t) + 4, 'text-anchor': 'end', 'font-size': 10, fill: css('--text-secondary')}, svg); tx.textContent = t;
+  });
+  P.forEach((p, i) => { const tx = el('text', {x: x(i), y: H - 8, 'text-anchor': 'middle', 'font-size': 10, fill: css('--text-secondary')}, svg); tx.textContent = p; });
+  series.forEach(([k, vals]) => {
+    const pts = vals.map((v, i) => v == null ? null : [x(i), y(v)]);
+    let d = '', pen = false;
+    pts.forEach(p => { if (!p) { pen = false; return; } d += (pen ? 'L' : 'M') + p[0] + ' ' + p[1] + ' '; pen = true; });
+    el('path', {d, fill: 'none', stroke: colorDe[k], 'stroke-width': 2, 'stroke-linejoin': 'round'}, svg);
+    pts.forEach(p => p && el('circle', {cx: p[0], cy: p[1], r: 4, fill: colorDe[k], stroke: '#fff', 'stroke-width': 2}, svg));
+    const last = pts.map((p, i) => [p, i]).filter(([p]) => p).pop();
+    if (last && series.length <= 4) {
+      const t = el('text', {x: last[0][0] + 8, y: last[0][1] + 4, 'font-size': 11, fill: css('--text-primary')}, svg);
+      t.textContent = k.length > 12 ? k.slice(0, 11) + '…' : k;
+    }
+  });
+  const cross = el('line', {y1: T, y2: H - B, stroke: css('--axis'), 'stroke-width': 1, visibility: 'hidden'}, svg);
+  const hit = el('rect', {x: L, y: T, width: W - L - R, height: H - T - B, fill: 'transparent'}, svg);
+  hit.addEventListener('pointermove', ev => {
+    const bb = svg.getBoundingClientRect(); const px = (ev.clientX - bb.left) * W / bb.width;
+    let i = 0, best = 1e9; P.forEach((_, j) => { const dd = Math.abs(x(j) - px); if (dd < best) { best = dd; i = j; } });
+    cross.setAttribute('x1', x(i)); cross.setAttribute('x2', x(i)); cross.setAttribute('visibility', 'visible');
+    showTip(ev, P[i], series.map(([k, v]) => [colorDe[k], k, v[i] == null ? '–' : v[i].toFixed(1)]));
+  });
+  hit.addEventListener('pointerleave', () => { cross.setAttribute('visibility', 'hidden'); hideTip(); });
+}
+
+function chartReglas(cs) {
+  const box = $('chartReglas'); box.replaceChildren();
+  const cnt = {};
+  cs.forEach(c => c.hallazgos.forEach(h => { const r = cnt[h.regla] = cnt[h.regla] || {ALTO: 0, MEDIO: 0, BAJO: 0}; r[h.severidad]++; }));
+  const filas = Object.entries(cnt).map(([k, v]) => ({k, v, t: v.ALTO + v.MEDIO + v.BAJO})).sort((a, b) => b.t - a.t).slice(0, 12);
+  if (!filas.length) { box.innerHTML = '<div class="vacio">Sin hallazgos con estos filtros. 🎉</div>'; return; }
+  const W = 1100, rowH = 28, L = 280, R = 50, H = filas.length * rowH + 6;
+  const max = Math.max(...filas.map(f => f.t));
+  const svg = el('svg', {viewBox: `0 0 ${W} ${H}`, width: '100%', role: 'img', 'aria-label': 'Hallazgos por tipo de error'}, box);
+  const sc = v => (W - L - R) * v / max;
+  const COL = {ALTO: css('--critical'), MEDIO: css('--serious'), BAJO: css('--warning')};
+  filas.forEach((f, i) => {
+    const y = i * rowH + 4, h = 18;
+    const lab = el('text', {x: L - 10, y: y + 13, 'text-anchor': 'end', 'font-size': 12, fill: css('--text-primary')}, svg); lab.textContent = f.k;
+    let x0 = L;
+    ['ALTO', 'MEDIO', 'BAJO'].forEach(s => {
+      if (!f.v[s]) return;
+      const w = sc(f.v[s]);
+      const r = el('rect', {x: x0, y, width: Math.max(w - 2, 1), height: h, rx: 3, fill: COL[s], class: 'bar', tabindex: 0}, svg);
+      const nombre = {ALTO: 'alto', MEDIO: 'medio', BAJO: 'bajo'}[s];
+      const mostrar = ev => showTip(ev, f.k, [[COL[s], 'gravedad ' + nombre, String(f.v[s])]]);
+      r.addEventListener('pointermove', mostrar); r.addEventListener('pointerleave', hideTip);
+      x0 += w;
+    });
+    const t = el('text', {x: x0 + 6, y: y + 13, 'font-size': 12, 'font-weight': 600, fill: css('--text-primary')}, svg); t.textContent = f.t;
+  });
+}
+
+let orden = {col: 'calificacion', dir: 1};
+const abiertos = new Set();
+function tabla(cs) {
+  const t = $('tabla'); t.replaceChildren();
+  const cols = [['cliente', 'Cliente'], ['contador', 'Contador'], ['calificacion', 'Calificación', 1], ['semaforo', 'Semáforo'],
+    ['altos', 'Altos', 1], ['medios', 'Medios', 1], ['bajos', 'Bajos', 1], ['polizas', 'Pólizas', 1],
+    ['facturas_pend', 'Facturas sin contab.', 1], ['movs_pend', 'Movs. banco sin contab.', 1]];
+  const thead = t.createTHead().insertRow();
+  cols.forEach(([k, n, num]) => {
+    const th = document.createElement('th'); th.textContent = n + (orden.col === k ? (orden.dir > 0 ? ' ▲' : ' ▼') : '');
+    if (num) th.className = 'num';
+    th.onclick = () => { orden = {col: k, dir: orden.col === k ? -orden.dir : 1}; tabla(filtrados()); };
+    thead.appendChild(th);
+  });
+  const tb = t.createTBody();
+  const rows = [...cs].sort((a, b) => (a[orden.col] > b[orden.col] ? 1 : a[orden.col] < b[orden.col] ? -1 : 0) * orden.dir);
+  if (!rows.length) { const r = tb.insertRow(); const c = r.insertCell(); c.colSpan = cols.length; c.className = 'vacio'; c.textContent = 'Sin clientes con estos filtros.'; }
+  rows.forEach(c => {
+    const r = tb.insertRow(); r.className = 'fila' + (abiertos.has(c.rfc) ? ' abierta' : '');
+    const nom = r.insertCell(); const b = document.createElement('b'); b.textContent = c.cliente; b.style.fontWeight = 600;
+    const rf = document.createElement('div'); rf.textContent = c.rfc; rf.style.cssText = 'font-size:11px;color:var(--text-secondary)';
+    nom.append(b, rf);
+    r.insertCell().textContent = c.contador;
+    const cal = r.insertCell(); cal.className = 'num';
+    const v = document.createElement('b'); v.textContent = c.calificacion;
+    const bar = document.createElement('span'); bar.className = 'barra'; const i = document.createElement('i'); i.style.width = c.calificacion + '%'; bar.appendChild(i);
+    cal.append(v, bar);
+    r.insertCell().appendChild(chip(c.semaforo));
+    ['altos', 'medios', 'bajos', 'polizas', 'facturas_pend', 'movs_pend'].forEach(k => { const td = r.insertCell(); td.className = 'num'; td.textContent = fmt(c[k]); });
+    r.onclick = () => { abiertos.has(c.rfc) ? abiertos.delete(c.rfc) : abiertos.add(c.rfc); tabla(filtrados()); };
+    if (abiertos.has(c.rfc)) {
+      const d = tb.insertRow(); d.className = 'detalle'; const td = d.insertCell(); td.colSpan = cols.length;
+      const w = document.createElement('div'); w.className = 'wrap';
+      if (!c.hallazgos.length) { w.textContent = 'Sin hallazgos. Contabilidad en orden este mes.'; }
+      c.hallazgos.forEach(h => {
+        const row = document.createElement('div'); row.className = 'h';
+        const s = document.createElement('div'); const sp = document.createElement('span'); sp.className = 'sev ' + h.severidad; sp.textContent = h.severidad; s.appendChild(sp);
+        const rg = document.createElement('div'); const rb = document.createElement('b'); rb.textContent = h.regla; rg.appendChild(rb);
+        if (h.cuenta) { const cu = document.createElement('div'); cu.textContent = h.cuenta; cu.style.cssText = 'font-size:11px;color:var(--text-secondary)'; rg.appendChild(cu); }
+        const dt = document.createElement('div'); dt.textContent = h.detalle;
+        const ac = document.createElement('div'); ac.className = 'acc'; ac.textContent = '→ ' + h.accion;
+        row.append(s, rg, dt, ac); w.appendChild(row);
+      });
+      td.appendChild(w);
+    }
+  });
+}
+
+function noRevisados() {
+  if (!D.no_revisados.length) return;
+  $('noRev').hidden = false;
+  const t = $('tablaNoRev'); const h = t.createTHead().insertRow();
+  ['Cliente', 'RFC', 'Motivo'].forEach(n => { const th = document.createElement('th'); th.textContent = n; h.appendChild(th); });
+  const tb = t.createTBody();
+  D.no_revisados.forEach(x => { const r = tb.insertRow(); [x.cliente, x.rfc, x.motivo].forEach(v => r.insertCell().textContent = v); });
+}
+
+function render() { const cs = filtrados(); tiles(cs); chartContador(cs); chartTendencia(); chartReglas(cs); tabla(cs); }
+['fContador', 'fSem'].forEach(id => $(id).addEventListener('change', render));
+$('fBuscar').addEventListener('input', render);
+$('limpiar').onclick = () => { $('fContador').value = ''; $('fSem').value = ''; $('fBuscar').value = ''; render(); };
+noRevisados(); render();
+</script>
+</body>
+</html>
